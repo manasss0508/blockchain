@@ -8,7 +8,7 @@ use k256::{
     },
 };
 use std::convert::TryInto;
-use std::io::Write;
+use std::io::{Read, Write};
 use rand_core::OsRng;
 use crate::internal::crypto::hashing::Hash;
 
@@ -19,8 +19,10 @@ pub struct DigitalSignature{
 }
 
 #[derive(Serialize,Deserialize)]
+// we are using it convert keys to hex and save it file then again create keys back
 struct DigitalSignatureBytes {
-    pub private_key: [u8;32],
+    pub private_key: String, // hex in form of string
+    pub public_key: String, // hex in form of string
 }
 
 impl DigitalSignature {
@@ -28,9 +30,14 @@ impl DigitalSignature {
     pub fn start() -> Self{
         // keys exists in wallet.json
         if let Some(data) = DigitalSignature::load_key() {
-            //
-            let private_key = SigningKey::from_slice(&data.private_key).unwrap();
-            let public_key = VerifyingKey::from(&private_key);
+            
+            // creating private key
+            let private_key_raw_bytes = hex::decode(data.private_key).unwrap();
+            let private_key = SigningKey::from_slice(&private_key_raw_bytes).unwrap();
+            
+            // creating public
+            let public_key_raw_bytes = hex::decode(data.public_key).unwrap();
+            let public_key = VerifyingKey::from_sec1_bytes(&public_key_raw_bytes).unwrap();
 
             Self {
                 private_key,
@@ -56,8 +63,13 @@ impl DigitalSignature {
 
     // converting keys to binary
     fn to_bytes(&self) -> DigitalSignatureBytes {
+        // public key consist of "x" and "y" point so it cannot be convert to bytes directly
+        // so first we encode it
+        let pub_key_encoded = self.public_key.to_encoded_point(true);
+
         DigitalSignatureBytes{
-            private_key: self.private_key.to_bytes().into(),
+            private_key: hex::encode(self.private_key.to_bytes()),
+            public_key: hex::encode(pub_key_encoded.as_bytes())
         }
     }
 

@@ -13,3 +13,4 @@ k256 = {version = "0.13",features = ["ecdsa"]}
 rand_core = {version="0.6",features = ["getrandom"]}
 signature = "3.0.0"
 serde_json = "1" #for json encoding
+hex = "0.4"
