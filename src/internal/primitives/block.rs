@@ -1,10 +1,11 @@
 
 use crate::internal::crypto::hashing::{Hash,Binary};
 use crate::internal::primitives::transaction::{Transaction,create_transactions};
-use crate::internal::crypto::merkle_tree::{construct_merkle_tree};
+use crate::internal::crypto::merkle_tree::{construct_merkle_tree, generate_merkle_proof};
 use serde::{Serialize,Deserialize};
 use postcard::heapless_v0_9::{heapless, to_vec};
-use sha2::{Sha256,Digest};
+use rs_merkle::{MerkleProof, algorithms};
+use sha2::{Sha256, Digest};
 
 // it represent block, in blockchain
 #[derive(Serialize,Deserialize,Clone,Debug)]
@@ -23,6 +24,26 @@ impl Block {
         Self {
             header,
             body
+        }
+    }
+
+    // it will check if transaction is their in the block, if it exits then it will return its index,
+    // merkle proof, merkle root
+    pub fn is_transaction_included(&self , tx:Transaction)
+        -> Option<(usize /*transaction index*/,usize /*total tx*/,MerkleProof<algorithms::Sha256>,Hash /*merkle root*/)> {
+        
+        // finding index of transaction
+        let index_of_tx = (&self.body.0).iter()
+            .position(|tx1| tx1.is_equal(&tx) );
+        
+        // transaction exits
+        if let Some(tx_index) = index_of_tx {
+            // generating merkle proof
+            let proof = generate_merkle_proof(self.body.0.clone(),tx_index);
+            return Some((tx_index,self.body.0.len(),proof,self.header.merkle_root))
+            
+        } else { // transaction not exits
+            None
         }
     }
 }

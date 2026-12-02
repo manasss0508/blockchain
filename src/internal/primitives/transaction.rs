@@ -4,7 +4,7 @@ use postcard::heapless_v0_9::{self, heapless};
 use crate::internal::crypto::hashing::{sha256, Hash, Binary};
 
 // transaction that will be unsigned
-#[derive(Serialize,Deserialize,Clone,Debug)]
+#[derive(Serialize,Deserialize,Clone,Debug,PartialEq)]
 pub struct Transaction{
     tx_id : Uuid, // id for this transaction 
     // version : u32, // to state the rule
@@ -14,7 +14,7 @@ pub struct Transaction{
 
 
 // coin that will be going to spend (input)
-#[derive(Serialize,Deserialize,Clone,Debug)]
+#[derive(Serialize,Deserialize,Clone,Debug,PartialEq)]
 struct InputCoin {
     tx_id : Uuid, // transaction id of coin which we are going to spent
     index : u64, // index at which coin is available in transaction 
@@ -22,7 +22,7 @@ struct InputCoin {
 }
 
 // new generated coin from the input (output)
-#[derive(Serialize,Deserialize,Clone,Debug)]
+#[derive(Serialize,Deserialize,Clone,Debug,PartialEq)]
 struct OutputCoin{
     index: u64, // index at which coin will belong in transaction 
     value: f64, // value that will be in this coin
@@ -37,6 +37,11 @@ impl Transaction {
             input,
             output
         }
+    }
+    
+    // 
+    pub fn is_equal(&self, tx: &Transaction) -> bool {
+        self.tx_id == tx.tx_id
     }
 
     // serialize the transaction  to binary
