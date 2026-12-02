@@ -7,10 +7,11 @@ use k256::{
         Signature,
     },
 };
+use sha2::{Sha256,Digest};
 use std::convert::TryInto;
 use std::io::{Read, Write};
 use rand_core::OsRng;
-use crate::internal::crypto::hashing::Hash;
+use crate::internal::crypto::hashing::{sha256, Hash};
 
 #[derive(Debug)]
 pub struct DigitalSignature{
@@ -30,11 +31,11 @@ impl DigitalSignature {
     pub fn start() -> Self{
         // keys exists in wallet.json
         if let Some(data) = DigitalSignature::load_key() {
-            
+
             // creating private key
             let private_key_raw_bytes = hex::decode(data.private_key).unwrap();
             let private_key = SigningKey::from_slice(&private_key_raw_bytes).unwrap();
-            
+
             // creating public
             let public_key_raw_bytes = hex::decode(data.public_key).unwrap();
             let public_key = VerifyingKey::from_sec1_bytes(&public_key_raw_bytes).unwrap();
@@ -71,6 +72,19 @@ impl DigitalSignature {
             private_key: hex::encode(self.private_key.to_bytes()),
             public_key: hex::encode(pub_key_encoded.as_bytes())
         }
+    }
+
+    // gives hash public key
+    pub fn pub_key_hash<'a>(&'a self) -> Hash {
+        // encoded pub key
+        let pub_key_encoded = self.public_key.to_encoded_point(true);
+        // pub key bytes
+        let bytes = pub_key_encoded.as_bytes();
+
+        // hash of pub key
+        let hash = Sha256::digest(bytes).0;
+
+        hash
     }
 
     // load's the keys from wallet.json
@@ -116,14 +130,14 @@ impl DigitalSignature {
     }
 
     // signs the transaction hash
-    fn sign(&self, tx_hash: Hash) -> Signature {
+    pub fn sign(&self, tx_hash: Hash) -> Signature {
         // it will sign the transaction hash at returns ecdsa::Signature
         self.private_key.sign_prehash(&tx_hash).unwrap()
     }
 
     // verify the signature , with public and transaction hash
     // what it do is checks transaction hash and hash in signature does match using public key
-    fn verify(&self,sign: Signature, tx_hash:Hash) -> bool {
+    pub fn verify(&self,sign: Signature, tx_hash:Hash) -> bool {
         // verifying using public
         match self.public_key.verify_prehash(&tx_hash, &sign) {
             Ok(_) => { // match
