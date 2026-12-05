@@ -14,9 +14,16 @@ pub struct Block{
     body : BlockBody, // body of te block
 }
 impl Block {
-    pub fn new(tx: Vec<Transaction>, version: u32, prev_hash: Hash) -> Self {
+    // it will create coinbase transaction, then blockbody, block header, and at end then it will create block
+    pub fn new(tx: Vec<Transaction>, version: u32, prev_hash: Hash,minner_pub_key_hash: Hash) -> Self {
+        //creating coin base transaction , reward "50.0" btc
+        let cb_tx = Transaction::create_coinbase_transaction(50.0,minner_pub_key_hash);
+
         // creating body
-        let body = BlockBody::new(tx);
+        let mut body = BlockBody::new(tx);
+
+        // adding coin base transaction at front in block body
+        (&mut body.0).insert(0,cb_tx);
 
         // creating header
         let header = BlockHeader::new(version,prev_hash, &body);
@@ -187,7 +194,7 @@ mod test {
         let version:u32 = 1;
 
         // creating block
-        let block  = Block::new(transactions,version,prev_hash);
+        let block  = Block::new(transactions,version,prev_hash,[5u8;32]);
         println!(" block : {:?}",block);
     }
 }

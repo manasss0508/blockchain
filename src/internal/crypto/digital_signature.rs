@@ -75,16 +75,16 @@ impl DigitalSignature {
     }
 
     // gives hash public key
-    pub fn pub_key_hash<'a>(&'a self) -> Hash {
+    pub fn pub_key_bytes(&self) -> Vec<u8> {
         // encoded pub key
         let pub_key_encoded = self.public_key.to_encoded_point(true);
         // pub key bytes
         let bytes = pub_key_encoded.as_bytes();
 
-        // hash of pub key
-        let hash = Sha256::digest(bytes).0;
-
-        hash
+        let mut v = Vec::new();
+        
+        v.extend_from_slice(bytes);
+        v
     }
 
     // load's the keys from wallet.json

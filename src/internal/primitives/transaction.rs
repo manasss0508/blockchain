@@ -7,31 +7,31 @@ use crate::internal::crypto::hashing::{sha256, Hash, Binary};
 // transaction that will be unsigned
 #[derive(Serialize,Deserialize,Clone,Debug,PartialEq)]
 pub struct Transaction{
-    tx_id : Uuid, // id for this transaction 
+    pub tx_id : Uuid, // id for this transaction
     // version : u32, // to state the rule
-    input : Vec<InputCoin>, // input unspent coins, that will be spent now
-    output: Vec<OutputCoin>, // output coins, new UTXO
+    pub input : Vec<InputCoin>, // input unspent coins, that will be spent now
+    pub output: Vec<OutputCoin>, // output coins, new UTXO
 }
 
 
 // coin that will be going to spend (input)
 #[derive(Serialize,Deserialize,Clone,Debug,PartialEq)]
-struct InputCoin {
-    tx_id : Uuid, // transaction id of coin which we are going to spent
-    index : u64, // index at which coin is available in transaction
+pub struct InputCoin {
+    pub tx_id : Uuid, // transaction id of coin which we are going to spent
+    pub index : u32, // index at which coin is available in transaction
     #[serde(skip_serializing_if = "Option::is_none")]
-    script_sig_1 : Option<Vec<u8>>,//signature // coin unlocking script, at signing time it will scriptPubKey of output coin that will be spending
+    pub script_sig_1 : Option<Vec<u8>>,//signature // coin unlocking script, at signing time it will scriptPubKey of output coin that will be spending
     #[serde(skip_serializing_if = "Option::is_none")]
-    script_sig_2 : Option<Vec<u8>>,//public key hash
+    pub script_sig_2 : Option<Vec<u8>>,//public key bytes
 }
 
 // new generated coin from the input (output)
 #[derive(Serialize,Deserialize,Clone,Debug,PartialEq)]
-struct OutputCoin{
-    index: u64, // index at which coin will belong in transaction 
-    value: f64, // value that will be in this coin
-    script_pub_key_1: String,//script // locking script for this coin
-    script_pub_key_2: Vec<u8>,//pub key hash
+pub struct OutputCoin{
+    pub index: u64, // index at which coin will belong in transaction
+    pub value: f64, // value that will be in this coin
+    pub script_pub_key_1: String,//script // locking script for this coin
+    pub script_pub_key_2: Vec<u8>,//pub key hash
 }
 
 impl Transaction {
@@ -41,6 +41,21 @@ impl Transaction {
             tx_id: Uuid::new_v4(),
             input,
             output
+        }
+    }
+
+    // it creates a coinbase transaction for minner
+    pub fn create_coinbase_transaction(reward: f64,minner_pub_key_hash: Hash) -> Self {
+        // creating a output coin
+        let output_coins = vec![OutputCoin::create(0,reward,minner_pub_key_hash)];
+
+        // creating a input coin
+        let input_coins: Vec<InputCoin> = Vec::new();
+
+        Self{
+            tx_id: Uuid::new_v4(),
+            input: input_coins,
+            output: output_coins,
         }
     }
     
@@ -67,7 +82,7 @@ impl Transaction {
     }
 
     // signs the transaction with private key, and key ScriptSig
-    pub fn sign_tx(&mut self,signature:&DigitalSignature,owner_pub_key_hash:Hash) {
+    pub fn sign_tx(&mut self,signature:&DigitalSignature,owner_pub_key_bytes:Vec<u8>) {
         // hash transaction
         let tx_hash = self.hash();
 
@@ -76,8 +91,7 @@ impl Transaction {
 
         // add signature to ScriptSig
         let script_sig_1 = signed_hash.to_vec(); // signature
-        let mut script_sig_2:Vec<u8> = Vec::new(); //public key
-        script_sig_2.extend_from_slice(&owner_pub_key_hash);
+        let mut script_sig_2:Vec<u8> = owner_pub_key_bytes; //public key
 
         // add scriptSig to transaction's, all input coin
         (&mut self.input).iter_mut().for_each(|c| {
@@ -91,7 +105,7 @@ impl Transaction {
 
 impl InputCoin {
     // creates new inputcoin
-     pub fn create(tx_id: Uuid, index: u64) -> Self {
+     pub fn create(tx_id: Uuid, index: u32) -> Self {
         Self { tx_id,
             index,
             script_sig_1 : None, // it none because before signing we dont have it,so while serialzing it will get ignore, after sign we will fill it
@@ -104,7 +118,7 @@ impl OutputCoin {
     //creates new ouput coin
     pub fn create(index: u64, value:f64, owner_pub_key_hash: Hash) -> Self {
         // script for verifying how can spend coin
-        let script_pub_key_1 = "OP_DUP <pub_key_hash> OP_EQUALVERIFY OP_CHECKSIG".to_owned();
+        let script_pub_key_1 = "OP_DUP <pub_key_hash> OP_HASH_EQUALVERIFY OP_CHECKSIG".to_owned();
         // this hash can only spend this coin,
         let mut script_pub_key_2 = Vec::new();
         script_pub_key_2.extend_from_slice(&owner_pub_key_hash);
@@ -148,7 +162,7 @@ use super::*;
         // signing transaction
         let signature = DigitalSignature::start();
         // pub key hash
-        let pub_key_hash = signature.pub_key_hash();
+        let pub_key_hash = signature.pub_key_bytes();
 
         transaction.sign_tx(&signature, pub_key_hash);
         println!(" signed transaction : {:?}" ,transaction)
@@ -158,19 +172,19 @@ use super::*;
 }
 
 pub fn create_transactions() -> Transaction {
-    let inputCoins = vec![
+    let input_coins = vec![
         InputCoin::create(Uuid::new_v4(),1,),
         InputCoin::create(Uuid::new_v4(),2,),
         InputCoin::create(Uuid::new_v4(),0)
     ];
 
-    let outputCoins = vec![
+    let output_coins = vec![
         OutputCoin::create(1, 1.0,[0u8;32]),
         OutputCoin::create(0, 0.5999999,[0u8;32]),
     ];
 
     // creating transaction
-    let transaction = Transaction::new(inputCoins, outputCoins);
+    let transaction = Transaction::new(input_coins, output_coins);
 
     transaction
 }
