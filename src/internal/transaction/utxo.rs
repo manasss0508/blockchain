@@ -1,6 +1,6 @@
 use std::collections::HashMap;
 use uuid::Uuid;
-use crate::internal::execution::coin::UnspentCoin;
+use crate::internal::transaction::coin::UnspentCoin;
 
 // represent UTXO
 #[derive(Debug)]

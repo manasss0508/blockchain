@@ -1,6 +1,6 @@
-use crate::internal::execution::coin::UnspentCoin;
-use crate::internal::execution::error::ExeError;
-use crate::internal::execution::utxo::GlobalUtxoSet;
+use crate::internal::transaction::coin::UnspentCoin;
+use crate::internal::transaction::error::ExeError;
+use crate::internal::transaction::utxo::GlobalUtxoSet;
 use crate::internal::primitives::transaction::{InputCoin, Transaction};
 use sha2::{Sha256};
 use sha2::Digest;
@@ -24,7 +24,7 @@ impl TransactionValidator {
     // it perform verification using script
     fn script_interpreter(utxo:&UnspentCoin, input_coin: &InputCoin, tx :&Transaction) -> Result<(),ExeError>{
         println!("======================== Executing scripts ============================");
-        // locking script execution option
+        // locking script transaction option
         let mut opcodes:Vec<&str> = utxo.script_pub_key_1.split(" ").collect();
         //opcodes.reverse();
         println!(" script : {:?}",&opcodes);
@@ -196,9 +196,9 @@ mod test {
     use sha2::{Sha256,Digest};
     use uuid::Uuid;
     use crate::internal::crypto::digital_signature::DigitalSignature;
-    use crate::internal::execution::coin::UnspentCoin;
-    use crate::internal::execution::tx_validator::TransactionValidator;
-    use crate::internal::execution::utxo::GlobalUtxoSet;
+    use crate::internal::transaction::coin::UnspentCoin;
+    use crate::internal::transaction::tx_validator::TransactionValidator;
+    use crate::internal::transaction::utxo::GlobalUtxoSet;
     use crate::internal::primitives::transaction::{InputCoin, OutputCoin, Transaction};
 
     #[test]

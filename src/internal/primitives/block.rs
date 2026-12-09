@@ -6,32 +6,80 @@ use serde::{Serialize,Deserialize};
 use postcard::heapless_v0_9::{heapless, to_vec};
 use rs_merkle::{MerkleProof, algorithms};
 use sha2::{Sha256, Digest};
+use uuid::Uuid;
+use std::time::{SystemTime,UNIX_EPOCH};
+use crate::internal::consensus::difficulty_adjustment::INITIAL_DIFFICULTY_BITS;
+
+const GENESIS_BLOCK_ID:&str = "50833915-025c-4079-aeff-ea8b2a509577";
+const GENESIS_BLOCK_PREV_HASH:Hash = [0u8;32];
+
+
+const GENESIS_BLOCK_HASH:Hash = [63, 60, 21, 90, 127, 220, 187, 214, 61, 75, 27, 236, 45, 48, 186, 214, 126, 212, 140, 145, 7, 53, 195, 198, 158, 243, 245, 25, 25, 208, 211, 15];
+
+
+const GENESIS_BLOCK_CREATION_TIME_IN_SECS:u32 = 1796724721;
 
 // it represent block, in blockchain
 #[derive(Serialize,Deserialize,Clone,Debug)]
 pub struct Block{
-    header : BlockHeader,
-    body : BlockBody, // body of te block
+    pub header : BlockHeader,
+    pub body : BlockBody, // body of te block
 }
 impl Block {
     // it will create coinbase transaction, then blockbody, block header, and at end then it will create block
-    pub fn new(tx: Vec<Transaction>, version: u32, prev_hash: Hash,minner_pub_key_hash: Hash) -> Self {
+    pub fn new(mut tx: Vec<Transaction>, version: u32, prev_hash: Hash,minner_pub_key_hash: Hash,n_bit: u32) -> Self {
         //creating coin base transaction , reward "50.0" btc
         let cb_tx = Transaction::create_coinbase_transaction(50.0,minner_pub_key_hash);
 
-        // creating body
-        let mut body = BlockBody::new(tx);
+        // adding coinbase transaction at first place
+        tx.insert(0,cb_tx);
 
-        // adding coin base transaction at front in block body
-        (&mut body.0).insert(0,cb_tx);
+        // creating body
+        let body = BlockBody::new(tx);
+
 
         // creating header
-        let header = BlockHeader::new(version,prev_hash, &body);
+        let header = BlockHeader::new(version,prev_hash, &body,n_bit);
 
         Self {
             header,
             body
         }
+    }
+
+    // it will create genesis block
+    // timestamp was the issue so hash was changing, so created constant timestamp
+    pub fn create_genesis_block() -> Self {
+        //creating coin base transaction , reward "50.0" btc
+        let mut cb_tx = Transaction::create_coinbase_transaction(50.0,[0u8;32]);
+        cb_tx.tx_id = Uuid::parse_str(GENESIS_BLOCK_ID).unwrap();
+        // minner_pub_key_hash is [0u8;32] because this transaction cannot be consumed by anyone
+
+        // creating transactions
+        let tx = vec![cb_tx];
+
+        // creating body
+        let body = BlockBody::new(tx);
+
+
+        // creating header
+        let mut header = BlockHeader::new(1,GENESIS_BLOCK_PREV_HASH, &body,INITIAL_DIFFICULTY_BITS);
+        header.timestamp = 1796724721;
+
+         let gb = Self {
+            header,
+            body
+        };
+
+        let hash = gb.header.hash();
+
+        println!("{:?}",hash);
+
+        assert_eq!(hash,GENESIS_BLOCK_HASH);
+
+        gb
+
+
     }
 
     // it will check if transaction is their in the block, if it exits then it will return its index,
@@ -58,20 +106,26 @@ impl Block {
 
 // represent header of the block
 #[derive(Serialize,Deserialize,Clone,Debug)]
-struct BlockHeader {
-    version: u32, // used to determine which rule will block follow
-    prev_hash: Hash, // hash of the previous block
-    merkle_root: Hash, // merkle root, that represent each transaction in block body
+pub struct BlockHeader {
+    pub version: u32, // used to determine which rule will block follow
+    pub prev_hash: Hash, // hash of the previous block
+    pub merkle_root: Hash, // merkle root, that represent each transaction in block body
+    pub timestamp: u32, // unix timestamp in utc which will be in integer
+    pub n_bit: u32, // target in compact format,
+    pub nonce: u32, //
 }
 
 
 impl BlockHeader {
     // creates new block header
-    pub fn new(version: u32, prev_hash:Hash, body: &BlockBody) -> Self {
+    pub fn new(version: u32, prev_hash:Hash, body: &BlockBody,n_bit:u32) -> Self {
         BlockHeader {
             version,
             prev_hash,
             merkle_root : body.calculate_merkle_root(),
+            timestamp : current_timestamp(),
+            n_bit: n_bit,
+            nonce:0,
         }
     }
 
@@ -117,8 +171,18 @@ impl BlockBody {
     }
 }
 
+// to get current timestamp
+fn current_timestamp() -> u32 {
+    //
+    SystemTime::now()
+        .duration_since(UNIX_EPOCH)
+        .unwrap()
+        .as_secs() as u32
+}
+
 #[cfg(test)]
 mod test {
+    use crate::internal::consensus::difficulty_adjustment::DifficultyParams;
     use crate::internal::primitives::block::{Block, BlockBody, BlockHeader};
     use crate::internal::primitives::transaction::create_transactions;
 
@@ -164,8 +228,12 @@ mod test {
             0x19, 0x1A, 0x1B, 0x1C, 0x1D, 0x1E, 0x1F, 0x20,
         ];
 
+        // creating initiating difficulty adjuster
+        let difficulty_adjuster = DifficultyParams::start();
+        let target = difficulty_adjuster.current_difficulty_bit;
+
         //create block header
-        let block_header = BlockHeader::new(1,prev_hash,&body);
+        let block_header = BlockHeader::new(1,prev_hash,&body,target);
         println!(" block-header : {:?}", block_header);
 
         // hashing block header
@@ -193,8 +261,18 @@ mod test {
 
         let version:u32 = 1;
 
+        // creating initiating difficulty adjuster
+        let difficulty_adjuster = DifficultyParams::start();
+        let target = difficulty_adjuster.current_difficulty_bit;
+
         // creating block
-        let block  = Block::new(transactions,version,prev_hash,[5u8;32]);
+        let block  = Block::new(transactions,version,prev_hash,[5u8;32],target);
         println!(" block : {:?}",block);
+    }
+
+    #[test]
+    fn test_create_genesis_create_block() {
+        let block = Block::create_genesis_block();
+        println!("{:?}",block)
     }
 }

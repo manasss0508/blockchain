@@ -1,4 +1,6 @@
 mod primitives; // for transaction and blocks
 mod crypto; // for hashing, digital signature
 
-mod execution; // for UTXO  transaction execution
+mod transaction; // for UTXO  transaction transaction
+
+mod consensus; // for pow,difficulty,block validator etc
