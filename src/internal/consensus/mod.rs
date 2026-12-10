@@ -3,4 +3,5 @@ pub mod pow; // for finding a nonce and hash that satisfy POW
 pub mod error;
 pub mod chain_manager; // for managing chain, not actual blocks
 
-pub mod reorganization; // for fork reorganization 
+pub mod reorganization; // for fork reorganization
+mod chain_work; // find work of the change
