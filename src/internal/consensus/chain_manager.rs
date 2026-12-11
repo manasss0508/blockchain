@@ -189,6 +189,12 @@ impl ChainManager {
 
         (best_tip,tips)
     }
+    
+    pub fn is_hash_exist(&self, h: &Hash) -> Option<&BlockIndex> {
+        self.blocks.get(h)
+    }
+    
+    
 
     fn reorganize(&mut self, tips:  Vec<(Hash,BlockIndex)>)  {
         todo!()

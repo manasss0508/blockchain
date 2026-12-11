@@ -5,7 +5,7 @@ use crate::internal::crypto::hashing::Hash;
 use crate::internal::primitives::block::Block;
 
 // it will receive target as u32 and hash then when it check if hash is less than
-fn validate_hash(target: U256, hash: Hash) -> bool{
+pub fn validate_hash(target: U256, hash: Hash) -> bool{
     // converting hash to u256 value to compare it target
     let mut hash_value = U256::from_little_endian(&hash); //
     println!("current hash : {}, current target : {}",hash_value,target);
