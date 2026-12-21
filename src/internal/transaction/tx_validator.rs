@@ -235,8 +235,8 @@ mod test {
 
         // creating transaction ====================================================================
         let input_coins = vec![
-            InputCoin::create(Uuid::parse_str("0c7c5b00-9666-430a-96b4-31cf9d45c96f").unwrap(),0),
-            InputCoin::create(Uuid::parse_str("07e2d78d-3f0e-433e-a12c-dfe130d5fed9").unwrap(),2)
+            InputCoin::create(Uuid::parse_str("0c7c5b00-9666-430a-96b4-31cf9d45c96f").unwrap(),0,0.9),
+            InputCoin::create(Uuid::parse_str("07e2d78d-3f0e-433e-a12c-dfe130d5fed9").unwrap(),2,0.8)
         ];
 
         let output_coins = vec![

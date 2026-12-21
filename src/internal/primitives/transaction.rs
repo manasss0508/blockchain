@@ -19,6 +19,7 @@ pub struct Transaction{
 pub struct InputCoin {
     pub tx_id : Uuid, // transaction id of coin which we are going to spent
     pub index : u32, // index at which coin is available in transaction
+    pub value: f64, // value that will be in this coin
     #[serde(skip_serializing_if = "Option::is_none")]
     pub script_sig_1 : Option<Vec<u8>>,//signature // coin unlocking script, at signing time it will scriptPubKey of output coin that will be spending
     #[serde(skip_serializing_if = "Option::is_none")]
@@ -81,6 +82,21 @@ impl Transaction {
         hash
     }
 
+    // size of transaction
+    pub fn size(&self) -> usize {
+        // serialize to binary
+        let bin = self.serialize_to_bin();
+        let size = bin.len(); // size to tx
+        size
+    }
+
+    
+    // calculates fees paid to minner through this transaction
+    // logic : input - output = fees, that leftover is fees of minner
+    pub fn calculate_fees(&self) -> u64 {
+        todo!()
+    }
+
     // signs the transaction with private key, and key ScriptSig
     pub fn sign_tx(&mut self,signature:&DigitalSignature,owner_pub_key_bytes:Vec<u8>) {
         // hash transaction
@@ -105,9 +121,10 @@ impl Transaction {
 
 impl InputCoin {
     // creates new inputcoin
-     pub fn create(tx_id: Uuid, index: u32) -> Self {
+     pub fn create(tx_id: Uuid, index: u32, value: f64) -> Self {
         Self { tx_id,
             index,
+            value,
             script_sig_1 : None, // it none because before signing we dont have it,so while serialzing it will get ignore, after sign we will fill it
             script_sig_2 : None,
         }
@@ -140,9 +157,9 @@ use super::*;
     fn test_(){
         let receiver_public_key_hash = [5u8;32];
         let inputCoins = vec![
-            InputCoin::create(Uuid::new_v4(),1,),
-            InputCoin::create(Uuid::new_v4(),2,),
-            InputCoin::create(Uuid::new_v4(),0,),
+            InputCoin::create(Uuid::new_v4(),1,0.5),
+            InputCoin::create(Uuid::new_v4(),2,0.3),
+            InputCoin::create(Uuid::new_v4(),0,0.7),
         ];
 
         let outputCoins = vec![
@@ -173,9 +190,9 @@ use super::*;
 
 pub fn create_transactions() -> Transaction {
     let input_coins = vec![
-        InputCoin::create(Uuid::new_v4(),1,),
-        InputCoin::create(Uuid::new_v4(),2,),
-        InputCoin::create(Uuid::new_v4(),0)
+        InputCoin::create(Uuid::new_v4(),1,0.5),
+        InputCoin::create(Uuid::new_v4(),2,0.3),
+        InputCoin::create(Uuid::new_v4(),0,0.7)
     ];
 
     let output_coins = vec![
