@@ -3,6 +3,7 @@ use uuid::Uuid;
 use postcard::heapless_v0_9::{self, heapless};
 use crate::internal::crypto::digital_signature::DigitalSignature;
 use crate::internal::crypto::hashing::{sha256, Hash, Binary};
+use crate::internal::transaction::coin::OutputPoint;
 
 // transaction that will be unsigned
 #[derive(Serialize,Deserialize,Clone,Debug,PartialEq)]
@@ -17,8 +18,7 @@ pub struct Transaction{
 // coin that will be going to spend (input)
 #[derive(Serialize,Deserialize,Clone,Debug,PartialEq)]
 pub struct InputCoin {
-    pub tx_id : Uuid, // transaction id of coin which we are going to spent
-    pub index : u32, // index at which coin is available in transaction
+    pub out_point : OutputPoint,
     pub value: f64, // value that will be in this coin
     #[serde(skip_serializing_if = "Option::is_none")]
     pub script_sig_1 : Option<Vec<u8>>,//signature // coin unlocking script, at signing time it will scriptPubKey of output coin that will be spending
@@ -122,8 +122,13 @@ impl Transaction {
 impl InputCoin {
     // creates new inputcoin
      pub fn create(tx_id: Uuid, index: u32, value: f64) -> Self {
-        Self { tx_id,
-            index,
+        let out_point = OutputPoint {
+                tx_id,
+                index
+            };
+
+        Self { 
+            out_point, 
             value,
             script_sig_1 : None, // it none because before signing we dont have it,so while serialzing it will get ignore, after sign we will fill it
             script_sig_2 : None,

@@ -66,5 +66,8 @@ fn block_validator(block : &Block,cm: &ChainManager, da: DifficultyParams) -> Re
     // verify the header
     verify_header(block,cm,da)?;
 
+    // verify block
+    verify_block(block)?;
+
     Ok(())
 }

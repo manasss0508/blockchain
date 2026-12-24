@@ -2,9 +2,10 @@ use crate::internal::transaction::coin::UnspentCoin;
 use crate::internal::transaction::error::ExeError;
 use crate::internal::transaction::utxo::GlobalUtxoSet;
 use crate::internal::primitives::transaction::{InputCoin, Transaction};
+use crate::internal::transaction::coin::OutputPoint;
 use sha2::{Sha256};
 use sha2::Digest;
-use k256::ecdsa::{signature::hazmat::{PrehashSigner, PrehashVerifier}, Signature, VerifyingKey};
+use k256::ecdsa::{signature::hazmat::{PrehashVerifier}, Signature, VerifyingKey};
 
 // it is validator for transaction, it will take the transaction and check input coin if they exits.
 // it will use input coin ScriptSig(unlocking) script to verify it against old ouput and return true if everything went well
@@ -71,8 +72,8 @@ impl TransactionValidator {
                     // match pub key hasheh of locking and unlocking script
                     if &public_key_hash_unlocking_vec != pub_key_hash_locking {
                         return Err(ExeError::InputCoinDoesNotExits{
-                            tx_id:input_coin.tx_id,
-                            index:input_coin.index,
+                            tx_id:input_coin.out_point.tx_id,
+                            index:input_coin.out_point.index,
                         });
                     }
                 },
@@ -108,8 +109,8 @@ impl TransactionValidator {
 
                     if let Err(_) = verifying_key.verify_prehash(&tx_hash, &signature) {
                         return Err(ExeError::SignatureValidationFailed {
-                            tx_id:input_coin.tx_id,
-                            index:input_coin.index,
+                            tx_id:input_coin.out_point.tx_id,
+                            index:input_coin.out_point.index,
                         });
                     }
 
@@ -129,10 +130,10 @@ impl TransactionValidator {
         // check if every input coin exits utxo
         for ic in tx.input.iter() {
             // if coin does not exist return error
-            if !(self.utxo.is_coin_included(ic.tx_id,ic.index))  {
+            if !(self.utxo.is_coin_included(&ic.out_point))  {
                 return Err(ExeError::InputCoinDoesNotExits{
-                    tx_id:ic.tx_id,
-                    index:ic.index,
+                    tx_id:ic.out_point.tx_id,
+                    index:ic.out_point.index,
                 });
             }
         }
@@ -142,7 +143,7 @@ impl TransactionValidator {
         println!("======================== checking every coin scripts ============================");
         for ic in tx.input.iter() {
             // getting unspent coin
-            let utxo = self.utxo.get(ic.tx_id,ic.index).unwrap();
+            let utxo = self.utxo.get(&ic.out_point).unwrap();
 
             // verifying coin using scripts
             TransactionValidator::script_interpreter(utxo,ic,tx)?;
@@ -154,8 +155,10 @@ impl TransactionValidator {
         let mut utxos:Vec<UnspentCoin> = Vec::new();
         tx.output.iter().for_each(|out|{
             let utxo = UnspentCoin {
-                tx_id: tx.tx_id,
-                index: out.index as u32,
+                out_point : OutputPoint {
+                    tx_id: tx.tx_id,
+                    index: out.index as u32,
+                },
                 value: out.value,
                 script_pub_key_1: out.script_pub_key_1.clone(),
                 script_pub_key_2: out.script_pub_key_2.clone(),
@@ -179,7 +182,7 @@ impl TransactionValidator {
 
         // removing older utxo, which are input coins in current transactions
         tx.input.iter().for_each(|input_coin|{
-            self.utxo.remove(input_coin.tx_id,input_coin.index);
+            self.utxo.remove(&input_coin.out_point);
         });
 
         // inserting new utxo into set
@@ -196,7 +199,7 @@ mod test {
     use sha2::{Sha256,Digest};
     use uuid::Uuid;
     use crate::internal::crypto::digital_signature::DigitalSignature;
-    use crate::internal::transaction::coin::UnspentCoin;
+    use crate::internal::transaction::coin::{OutputPoint, UnspentCoin};
     use crate::internal::transaction::tx_validator::TransactionValidator;
     use crate::internal::transaction::utxo::GlobalUtxoSet;
     use crate::internal::primitives::transaction::{InputCoin, OutputCoin, Transaction};
@@ -213,16 +216,20 @@ mod test {
         s2.extend_from_slice(&s);
 
         let _ = utxo_set.add(UnspentCoin{
-            tx_id : Uuid::parse_str("0c7c5b00-9666-430a-96b4-31cf9d45c96f").unwrap(),
-            index: 0,
+            out_point : OutputPoint {
+                tx_id : Uuid::parse_str("0c7c5b00-9666-430a-96b4-31cf9d45c96f").unwrap(),
+                index: 0,
+            },
             value: 1.11,
             script_pub_key_1 : "OP_DUP <pub_key_hash> OP_HASH_EQUALVERIFY OP_CHECKSIG".to_owned(), // script
             script_pub_key_2 : s2.clone(), // pub key hash
         });
 
         let _ = utxo_set.add(UnspentCoin{
-            tx_id : Uuid::parse_str("07e2d78d-3f0e-433e-a12c-dfe130d5fed9").unwrap(),
-            index: 2,
+            out_point : OutputPoint{
+                tx_id : Uuid::parse_str("07e2d78d-3f0e-433e-a12c-dfe130d5fed9").unwrap(),
+                index: 2,
+            },
             value: 1.11,
             script_pub_key_1 : "OP_DUP <pub_key_hash> OP_HASH_EQUALVERIFY OP_CHECKSIG".to_owned(), // script
             script_pub_key_2 : s2.clone(), // pub key hash

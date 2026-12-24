@@ -127,8 +127,8 @@ impl Mempool {
         // first adding inputs to spent_output to track utxo, for next transaction to check for conflict
         for input in &entry.tx.input {
             let utxo_ref = UnspentCoinRef{
-                tx_id: input.tx_id,
-                index: input.index
+                tx_id: input.out_point.tx_id,
+                index: input.out_point.index
             };
 
             self.spent_outputs.insert(utxo_ref,entry.txid);
@@ -142,8 +142,8 @@ impl Mempool {
         let mut conflicts = Vec::new();
         for input in &tx.input {
             let utxo_ref = UnspentCoinRef{
-                tx_id: input.tx_id,
-                index: input.index
+                tx_id: input.out_point.tx_id,
+                index: input.out_point.index
             };
             if let Some(other) = self.spent_outputs.get(&utxo_ref) {
                 if !conflicts.contains(other) {
@@ -229,8 +229,8 @@ impl Mempool {
         // removing tx inputs from, spen_outputs
         for input in &entry.tx.input {
             let previous_output = UnspentCoinRef {
-                tx_id: input.tx_id,
-                index: input.index,
+                tx_id: input.out_point.tx_id,
+                index: input.out_point.index,
             };
             
             // Only remove the index entry if it still points to this tx.
