@@ -7,3 +7,5 @@ pub mod reorganization; // for fork reorganization
 mod chain_work; // find work of the change
 
 mod block_validator; // for validating the block
+
+pub mod block_builder;// for creating block

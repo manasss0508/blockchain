@@ -5,15 +5,7 @@ use crate::internal::crypto::digital_signature::DigitalSignature;
 use crate::internal::crypto::hashing::{sha256, Hash, Binary};
 use crate::internal::transaction::coin::OutputPoint;
 
-// transaction that will be unsigned
-#[derive(Serialize,Deserialize,Clone,Debug,PartialEq)]
-pub struct Transaction{
-    pub tx_id : Uuid, // id for this transaction
-    // version : u32, // to state the rule
-    pub input : Vec<InputCoin>, // input unspent coins, that will be spent now
-    pub output: Vec<OutputCoin>, // output coins, new UTXO
-}
-
+pub const COINBASE_TX_REWARD:f64 = 50.0;
 
 // coin that will be going to spend (input)
 #[derive(Serialize,Deserialize,Clone,Debug,PartialEq)]
@@ -26,6 +18,23 @@ pub struct InputCoin {
     pub script_sig_2 : Option<Vec<u8>>,//public key bytes
 }
 
+impl InputCoin {
+    // creates new inputcoin
+     pub fn create(tx_id: Uuid, index: u32, value: f64) -> Self {
+        let out_point = OutputPoint {
+                tx_id,
+                index
+            };
+
+        Self { 
+            out_point, 
+            value,
+            script_sig_1 : None, // it none because before signing we dont have it,so while serialzing it will get ignore, after sign we will fill it
+            script_sig_2 : None,
+        }
+     }
+}
+
 // new generated coin from the input (output)
 #[derive(Serialize,Deserialize,Clone,Debug,PartialEq)]
 pub struct OutputCoin{
@@ -35,13 +44,39 @@ pub struct OutputCoin{
     pub script_pub_key_2: Vec<u8>,//pub key hash
 }
 
+
+impl OutputCoin {
+    //creates new ouput coin
+    pub fn create(index: u64, value:f64, owner_pub_key_hash: Hash) -> Self {
+        // script for verifying how can spend coin
+        let script_pub_key_1 = "OP_DUP <pub_key_hash> OP_HASH_EQUALVERIFY OP_CHECKSIG".to_owned();
+        // this hash can only spend this coin,
+        let mut script_pub_key_2 = Vec::new();
+        script_pub_key_2.extend_from_slice(&owner_pub_key_hash);
+        Self { index, value, script_pub_key_1, script_pub_key_2}
+    }
+
+}
+
+// transaction that will be unsigned
+#[derive(Serialize,Deserialize,Clone,Debug,PartialEq)]
+pub struct Transaction{
+    pub tx_id : Uuid, // id for this transaction
+    // version : u32, // to state the rule
+    pub input : Vec<InputCoin>, // input unspent coins, that will be spent now
+    pub output: Vec<OutputCoin>, // output coins, new UTXO
+    pub is_coinbase: bool,
+}
+
+
 impl Transaction {
     // creates new Transaction
     pub fn new(input : Vec<InputCoin>, output : Vec<OutputCoin>) -> Self {
         Self {
             tx_id: Uuid::new_v4(),
             input,
-            output
+            output,
+            is_coinbase: false,
         }
     }
 
@@ -57,6 +92,7 @@ impl Transaction {
             tx_id: Uuid::new_v4(),
             input: input_coins,
             output: output_coins,
+            is_coinbase: true,
         }
     }
     
@@ -93,8 +129,18 @@ impl Transaction {
     
     // calculates fees paid to minner through this transaction
     // logic : input - output = fees, that leftover is fees of minner
-    pub fn calculate_fees(&self) -> u64 {
-        todo!()
+    pub fn calculate_fees(&self) -> f64 {
+        // total input values
+        let total_input_values =  self.input.iter()
+        .map(|ic| ic.value)
+        .sum::<f64>();
+
+        // total output values
+        let total_output_values = self.output.iter()
+        .map(|oc| oc.value)
+        .sum::<f64>();
+        
+        total_input_values - total_output_values
     }
 
     // signs the transaction with private key, and key ScriptSig
@@ -119,35 +165,6 @@ impl Transaction {
     
 }
 
-impl InputCoin {
-    // creates new inputcoin
-     pub fn create(tx_id: Uuid, index: u32, value: f64) -> Self {
-        let out_point = OutputPoint {
-                tx_id,
-                index
-            };
-
-        Self { 
-            out_point, 
-            value,
-            script_sig_1 : None, // it none because before signing we dont have it,so while serialzing it will get ignore, after sign we will fill it
-            script_sig_2 : None,
-        }
-     }
-}
-
-impl OutputCoin {
-    //creates new ouput coin
-    pub fn create(index: u64, value:f64, owner_pub_key_hash: Hash) -> Self {
-        // script for verifying how can spend coin
-        let script_pub_key_1 = "OP_DUP <pub_key_hash> OP_HASH_EQUALVERIFY OP_CHECKSIG".to_owned();
-        // this hash can only spend this coin,
-        let mut script_pub_key_2 = Vec::new();
-        script_pub_key_2.extend_from_slice(&owner_pub_key_hash);
-        Self { index, value, script_pub_key_1, script_pub_key_2}
-    }
-
-}
 
 
 /* testing transaction */

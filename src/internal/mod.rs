@@ -1,10 +1,10 @@
-mod primitives; // for transaction and blocks
-mod crypto; // for hashing, digital signature
+pub mod primitives; // for transaction and blocks
+pub mod crypto; // for hashing, digital signature
 
-mod transaction; // for UTXO  transaction transaction
+pub mod transaction; // for UTXO  transaction transaction
 
-mod consensus; // for pow,difficulty,block validator etc
+pub mod consensus; // for pow,difficulty,block validator etc
 
-mod mempool; 
+pub mod mempool; 
 
-mod storage;
+pub mod storage;

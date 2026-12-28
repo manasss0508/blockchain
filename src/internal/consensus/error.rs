@@ -23,4 +23,7 @@ pub enum ConsensusErr {
     
     #[error("PoW not satisfied, block hash is greater than the target")]
     PowErr,
+
+    #[error(" coinbase transaction has value that does not match reward + fees paid by transaction")]
+    CoinBaseRewardNotValid
 }

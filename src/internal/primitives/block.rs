@@ -14,8 +14,7 @@ const GENESIS_BLOCK_ID:&str = "50833915-025c-4079-aeff-ea8b2a509577";
 pub const GENESIS_BLOCK_PREV_HASH:Hash = [0u8;32];
 
 
-pub const GENESIS_BLOCK_HASH:Hash = [63, 60, 21, 90, 127, 220, 187, 214, 61, 75, 27, 236, 45, 48, 186, 214, 126, 212, 140, 145, 7, 53, 195, 198, 158, 243, 245, 25, 25, 208, 211, 15];
-
+pub const GENESIS_BLOCK_HASH:Hash = [167, 97, 65, 43, 126, 235, 57, 39, 133, 200, 90, 220, 53, 14, 190, 229, 220, 149, 56, 71, 152, 52, 127, 252, 189, 208, 23, 151, 71, 241, 7, 200];
 
 const GENESIS_BLOCK_CREATION_TIME_IN_SECS:u32 = 1796724721;
 
@@ -27,9 +26,13 @@ pub struct Block{
 }
 impl Block {
     // it will create coinbase transaction, then blockbody, block header, and at end then it will create block
+    // cb_reward = coinbase reward = reward(50.0) + total fees
     pub fn new(mut tx: Vec<Transaction>, version: u32, prev_hash: Hash,minner_pub_key_hash: Hash,n_bit: u32) -> Self {
+        // calculating total fees
+        let total_fees = tx.iter().map(|t|t.calculate_fees()).sum::<f64>();
+
         //creating coin base transaction , reward "50.0" btc
-        let cb_tx = Transaction::create_coinbase_transaction(50.0,minner_pub_key_hash);
+        let cb_tx = Transaction::create_coinbase_transaction(50.0 + total_fees,minner_pub_key_hash);
 
         // adding coinbase transaction at first place
         tx.insert(0,cb_tx);

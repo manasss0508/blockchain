@@ -4,8 +4,9 @@ use crate::internal::consensus::difficulty_adjustment::{decode_compact, Difficul
 use crate::internal::consensus::error::ConsensusErr;
 use crate::internal::consensus::pow::validate_hash;
 use crate::internal::primitives::block::{Block, BlockBody};
+use crate::internal::primitives::transaction::COINBASE_TX_REWARD;
 
-const BLOCK_SIZE_LIMIT:usize = 1024 * 1024; // 1mb = 1024kb, 1kb = 1024 bytes 
+pub const BLOCK_SIZE_LIMIT:usize = 1024 * 1024; // 1mb = 1024kb, 1kb = 1024 bytes 
 const MAX_TRANSACTION_IN_BLOCK:usize = 30; // max 30 transaction will be their in block
 
 
@@ -13,6 +14,15 @@ fn verify_body(body:&BlockBody) -> Result<(),ConsensusErr> {
     if body.0.is_empty() {
         return Err(ConsensusErr::NoTransactionFound)
     }
+
+    // check coinbase transaction
+    let cb_tx = body.0[0].output[0].value;
+    let total_tx_fees = body.0[1..].iter().map(|t|t.calculate_fees()).sum::<f64>();
+
+    if cb_tx != COINBASE_TX_REWARD + total_tx_fees {
+        return Err(ConsensusErr::CoinBaseRewardNotValid)
+    }
+
 
     Ok(())
 }

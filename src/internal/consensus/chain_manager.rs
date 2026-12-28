@@ -29,7 +29,7 @@ pub struct ChainManager{
 
 impl ChainManager {
     // it will create new ChainManager,also chain manager will have the genesis block in it
-    fn new(genesis_block: &Block) -> Self {
+    pub fn new(genesis_block: &Block) -> Self {
         // for genesis block
         let genesis_block_hash = genesis_block.header.hash();
         let block_index_genesis = BlockIndex {

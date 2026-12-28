@@ -1,2 +1,2 @@
-mod error;
-mod mempool;
+pub mod error;
+pub mod mempool;

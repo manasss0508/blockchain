@@ -9,7 +9,7 @@ use k256::ecdsa::{signature::hazmat::{PrehashVerifier}, Signature, VerifyingKey}
 
 // it is validator for transaction, it will take the transaction and check input coin if they exits.
 // it will use input coin ScriptSig(unlocking) script to verify it against old ouput and return true if everything went well
-struct TransactionValidator {
+pub struct TransactionValidator {
     utxo : GlobalUtxoSet,
 }
 

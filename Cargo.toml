@@ -17,3 +17,7 @@ hex = "0.4"
 thiserror = "2.0.21"
 primitive-types = "0.14"
 chrono = {version = "0.4", features = ["serde"]}
+
+[lints.rust]
+unused="allow"
+dead_code="allow"

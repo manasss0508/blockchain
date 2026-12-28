@@ -11,7 +11,7 @@ pub enum MempoolError {
     #[error("invalid fees amount")]
     InvalidFee,
     #[error("fees is to low")]
-    FeeTooLow { fee_rate: u64, min_fee_rate: u64 },
+    FeeTooLow { fee_rate: f64, min_fee_rate: f64 },
     /// It spends a coin another mempool tx already spends, and doesn't pay
     /// enough to replace it.
     #[error("")]
