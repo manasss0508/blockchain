@@ -19,7 +19,7 @@ pub fn validate_hash(target: U256, hash: Hash) -> bool{
 }
 
 // calculate none and do PoW
-fn proof_of_work(block: &mut Block) -> Result<u32,ConsensusErr> {
+pub fn proof_of_work(block: &mut Block) -> Result<u32,ConsensusErr> {
     // initiate nonce
     let mut nonce = 0;
 

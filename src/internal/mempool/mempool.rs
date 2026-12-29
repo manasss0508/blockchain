@@ -90,6 +90,8 @@ impl Mempool {
         }
 
         // Step 4: Does it conflict with something already in the mempool?
+        // if tx4 is conflicting with tx3, tx2 and tx1. then we need to keep tx4 or (tx3,tx2,tx1)
+        // we decide it using total fee rate of (tx3,tx2,tx1) vs tx4
         let conflicts = self.find_conflicts(&tx);
         if !conflicts.is_empty() {
             // if current tx in not greater then conflict, so we cant add it

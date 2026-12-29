@@ -6,7 +6,7 @@ use crate::internal::consensus::pow::validate_hash;
 use crate::internal::primitives::block::{Block, BlockBody};
 use crate::internal::primitives::transaction::COINBASE_TX_REWARD;
 
-pub const BLOCK_SIZE_LIMIT:usize = 1024 * 1024; // 1mb = 1024kb, 1kb = 1024 bytes 
+pub const BLOCK_SIZE_LIMIT:usize = 1024 * 1024 * 2; // 1mb = 1024kb, 1kb = 1024 bytes , 2 = 2mb
 const MAX_TRANSACTION_IN_BLOCK:usize = 30; // max 30 transaction will be their in block
 
 

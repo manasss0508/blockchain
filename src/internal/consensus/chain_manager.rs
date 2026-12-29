@@ -114,11 +114,11 @@ impl ChainManager {
         self.reorganize(tips_reorg);
     }
 
-    fn get_active_tip(&self) -> Hash {
+    pub fn get_active_tip(&self) -> Hash {
         self.current_tip
     }
     
-    fn get_active_height(&self) -> u64 {
+    pub fn get_active_height(&self) -> u64 {
         self.height
     }
 

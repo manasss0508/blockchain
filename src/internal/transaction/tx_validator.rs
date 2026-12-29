@@ -124,7 +124,7 @@ impl TransactionValidator {
     }
 
     //
-    pub fn validate(&self, tx: &Transaction) -> Result<Vec<UnspentCoin>,ExeError>{
+    pub fn validate(&self, tx: &Transaction) -> Result<(),ExeError>{
         println!("======================== validating transaction ============================");
 
         // check if every input coin exits utxo
@@ -150,8 +150,15 @@ impl TransactionValidator {
 
         };
 
-        // at this point all input coin are verified and spendable
-        // so we can create UTXO
+        // validation successfull
+        Ok(())
+
+    }
+
+    //
+    pub fn apply_transaction(&mut self, tx: &Transaction) -> Result<(),ExeError>  {
+        println!("======================== inside applying transaction ============================");
+        // creating new utxo
         let mut utxos:Vec<UnspentCoin> = Vec::new();
         tx.output.iter().for_each(|out|{
             let utxo = UnspentCoin {
@@ -165,18 +172,6 @@ impl TransactionValidator {
             };
             utxos.push(utxo);
         });
-
-        // returning new unspent coins
-        Ok(utxos)
-
-    }
-
-    //
-    pub fn apply_transaction(&mut self, tx: &Transaction) -> Result<(),ExeError>  {
-        println!("======================== inside applying transaction ============================");
-        // validating transaction and getting new utxo
-        let utxos = self.validate(tx)?;
-        println!("======================== done validating transaction ============================");
         println!("======================== new UTXOs  ============================");
         println!("{:?}",utxos);
 
@@ -260,18 +255,19 @@ mod test {
         let mut tx_received = transaction;
 
         // validating transaction and applying transaction using validator
-        println!("======================== applying transaction ============================");
+        println!("======================== transaction validation ============================");
+        
         println!("{:?}",tx_received);
-        match validator.apply_transaction(&tx_received) {
-            Ok(()) => {
-                println!("======================== transaction sucessfull ============================");
-                println!("======================== Current utxo after transaction ============================");
-                println!("{:?}",validator.utxo);
-            }
-            Err(e) => {
+        if let Err(e ) = validator.validate(&tx_received) {
+        println!("======================== transaction validation failed ============================");
                 println!("{}",e);
-            }
+                return;
         }
+        println!("======================== transaction passed ============================");
+        println!("======================== applying transaction ============================");
+        
+        validator.apply_transaction(&tx_received);
+
 
     }
 }
