@@ -27,7 +27,7 @@ fn verify_body(body:&BlockBody) -> Result<(),ConsensusErr> {
     Ok(())
 }
 
-fn verify_header(block: &Block, cm: &ChainManager, da: DifficultyParams) -> Result<(),ConsensusErr> {
+fn verify_header(block: &Block, cm: &ChainManager, da: &DifficultyParams) -> Result<(),ConsensusErr> {
     // check prev hash exist
     cm.is_hash_exist(&block.header.prev_hash)
         .ok_or("")
@@ -68,7 +68,7 @@ fn verify_block(block : &Block) -> Result<(),ConsensusErr>{
     Ok(())
 }
 
-fn block_validator(block : &Block,cm: &ChainManager, da: DifficultyParams) -> Result<(),ConsensusErr> {
+pub fn block_validator(block : &Block,cm: &ChainManager, da: &DifficultyParams) -> Result<(),ConsensusErr> {
 
     // verify the body
     verify_body(&block.body)?;

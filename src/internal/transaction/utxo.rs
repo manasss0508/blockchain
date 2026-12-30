@@ -1,6 +1,12 @@
 use std::collections::HashMap;
 use uuid::Uuid;
-use crate::internal::transaction::coin::{OutputPoint, UnspentCoin};
+use crate::internal::{crypto::hashing::Hash, transaction::coin::{OutputPoint, UnspentCoin}};
+
+type BlockId = [u8;32];
+pub struct UndoData {
+    pub block_id : BlockId,
+    pub spent_utxo : Vec<UnspentCoin>
+}
 
 // represent UTXO
 #[derive(Debug)]
@@ -40,9 +46,9 @@ impl GlobalUtxoSet {
     }
 
     // remove coin from set
-    pub fn remove(&mut self, out_point:&OutputPoint) -> Result<(),()> {
-        if let Some(_) = self.set.remove_entry(&out_point) {
-            Ok(())
+    pub fn remove(&mut self, out_point:&OutputPoint) -> Result<UnspentCoin,()> {
+        if let Some((o,c)) = self.set.remove_entry(&out_point) {
+            Ok(c)
         } else {
             Err(())
         }

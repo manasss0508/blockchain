@@ -50,19 +50,19 @@ impl ChainManager {
     }
 
     // add new block to chain
-    fn add(&mut self, block : &Block) {
-        // 1. do the validation of block ============ we will do this part later
+    pub fn add(&mut self, block : &Block) {
+        // ===================== adding block to chain 
 
-        // 2. find parent of the block - for now we will assume that parent is their in chain
+        // 1. find parent of the block - for now we will assume that parent is their in chain
         let parent = self.blocks.get(&block.header.prev_hash).unwrap();
         let parent_work = parent.work;
 
-        // 3. calculating blocks work
+        // 2. calculating blocks work
         let block_target = block.header.n_bit;
         let (block_target_decode_256,_,_) = decode_compact(block_target);
         let block_work = calculate_block_work(block_target_decode_256);
 
-        // 4. add it to chain ================
+        // 3. add it to chain ================
         let curr_block_hash = block.header.hash();
 
         // creating block index
@@ -76,7 +76,9 @@ impl ChainManager {
         // adding block index to maps
         self.blocks.insert(curr_block_hash,block_index);
 
-        // 5. get all tips
+        // =============================== resolving all forks
+
+        // 4. get all tips
         let tips = self.get_all_chain_tip();
 
         // that means chain currently has only one tip, so that will be the only best tip
@@ -88,7 +90,7 @@ impl ChainManager {
             self.height = self.height + 1;
         }
 
-        // 6. getting best valid chain, and chain which are not best
+        // 5. getting best valid chain, and chain which are not best
         let (best_tip,tips_reorg) = self.get_best_valid_chain(tips);
 
         if best_tip.len() == 1 {
@@ -110,7 +112,7 @@ impl ChainManager {
         }
 
 
-        // 7. reorganize the tips that are not  best
+        // 6. reorganize the tips that are not  best
         self.reorganize(tips_reorg);
     }
 

@@ -3,17 +3,18 @@ use crate::internal::transaction::error::ExeError;
 use crate::internal::transaction::utxo::GlobalUtxoSet;
 use crate::internal::primitives::transaction::{InputCoin, Transaction};
 use crate::internal::transaction::coin::OutputPoint;
+use crate::internal::mempool::mempool::{TxID};
 use sha2::{Sha256};
 use sha2::Digest;
 use k256::ecdsa::{signature::hazmat::{PrehashVerifier}, Signature, VerifyingKey};
 
 // it is validator for transaction, it will take the transaction and check input coin if they exits.
 // it will use input coin ScriptSig(unlocking) script to verify it against old ouput and return true if everything went well
-pub struct TransactionValidator {
+pub struct TransactionExecutor {
     utxo : GlobalUtxoSet,
 }
 
-impl TransactionValidator {
+impl TransactionExecutor {
 
     // start the validator
     pub fn init(utxo: GlobalUtxoSet) -> Self {
@@ -146,7 +147,7 @@ impl TransactionValidator {
             let utxo = self.utxo.get(&ic.out_point).unwrap();
 
             // verifying coin using scripts
-            TransactionValidator::script_interpreter(utxo,ic,tx)?;
+            TransactionExecutor::script_interpreter(utxo,ic,tx)?;
 
         };
 
@@ -156,7 +157,7 @@ impl TransactionValidator {
     }
 
     //
-    pub fn apply_transaction(&mut self, tx: &Transaction) -> Result<(),ExeError>  {
+    pub fn apply_transaction(&mut self, tx: &Transaction) -> Vec<UnspentCoin>  {
         println!("======================== inside applying transaction ============================");
         // creating new utxo
         let mut utxos:Vec<UnspentCoin> = Vec::new();
@@ -176,8 +177,10 @@ impl TransactionValidator {
         println!("{:?}",utxos);
 
         // removing older utxo, which are input coins in current transactions
+        let mut  spent_utxo = Vec::new();
         tx.input.iter().for_each(|input_coin|{
-            self.utxo.remove(&input_coin.out_point);
+            let utxo = self.utxo.remove(&input_coin.out_point).unwrap();
+            spent_utxo.push(utxo);
         });
 
         // inserting new utxo into set
@@ -185,7 +188,7 @@ impl TransactionValidator {
             self.utxo.add(utxo);
         }
 
-        Ok(())
+        spent_utxo
     }
 }
 
@@ -195,7 +198,7 @@ mod test {
     use uuid::Uuid;
     use crate::internal::crypto::digital_signature::DigitalSignature;
     use crate::internal::transaction::coin::{OutputPoint, UnspentCoin};
-    use crate::internal::transaction::tx_validator::TransactionValidator;
+    use crate::internal::transaction::tx_executor::TransactionExecutor;
     use crate::internal::transaction::utxo::GlobalUtxoSet;
     use crate::internal::primitives::transaction::{InputCoin, OutputCoin, Transaction};
 
@@ -233,7 +236,7 @@ mod test {
         println!("{:?}",utxo_set);
 
         // creating transaction validator ==========================================================
-        let mut validator = TransactionValidator::init(utxo_set);
+        let mut validator = TransactionExecutor::init(utxo_set);
 
         // creating transaction ====================================================================
         let input_coins = vec![

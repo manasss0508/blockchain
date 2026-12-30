@@ -14,7 +14,7 @@ pub const DEFAULT_MIN_FEE_RATE: f64 = 1.0;
 const DEFAULT_EXPIRY_SECS: u64 = 14 * 24 * 60 * 60;
 
 // transaction id
-type TxID = Uuid;
+pub type TxID = Uuid;
 
 // reference to unspent coin in UTXO set
 #[derive(Hash, Eq, PartialEq)]

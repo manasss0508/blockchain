@@ -1,6 +1,5 @@
-use rand_core::block;
-
 use crate::internal::consensus::block_builder::{self, BlockBuilder};
+use crate::internal::consensus::block_validator::{block_validator};
 use crate::internal::consensus::chain_manager::{self, ChainManager};
 use crate::internal::consensus::difficulty_adjustment::DifficultyParams;
 use crate::internal::consensus::pow::proof_of_work;
@@ -10,8 +9,8 @@ use crate::internal::mempool::mempool::{DEFAULT_MAX_SIZE_BYTES, DEFAULT_MIN_FEE_
 use crate::internal::primitives::block::Block;
 use crate::internal::primitives::transaction::Transaction;
 use crate::internal::storage::Storage;
-use crate::internal::transaction::tx_validator::{self, TransactionValidator};
-use crate::internal::transaction::utxo::GlobalUtxoSet;
+use crate::internal::transaction::tx_executor::{self, TransactionExecutor};
+use crate::internal::transaction::utxo::{GlobalUtxoSet, UndoData};
 use crate::node::error::NodeError;
 use std::result;
 use std::sync::mpsc::channel;
@@ -21,6 +20,7 @@ enum MinnerResult {
     Failed(Block)
 }
 
+
 // it owns every component and decides order in which they are called,
 // it does not contain any validation or consensus rules itself
 pub struct Node {
@@ -28,7 +28,7 @@ pub struct Node {
     chain: ChainManager,
 
     // validates transactions, it also owns the GlobalUtxoSet
-    tx_validator: TransactionValidator,
+    tx_executor: TransactionExecutor,
 
     // valid but unconfirmed transactions
     mempool: Mempool,
@@ -56,7 +56,7 @@ impl Node {
     pub fn new(miner_pub_key_hash: Hash) -> Result<Self, NodeError> {
         // lets assume node is starting ffor first time now
         // create utxo set and transaction validator
-        let tx_validator = TransactionValidator::init(GlobalUtxoSet::init());
+        let tx_executor = TransactionExecutor::init(GlobalUtxoSet::init());
 
         // creating mempool
         let mempool = Mempool::new(DEFAULT_MAX_SIZE_BYTES, DEFAULT_MIN_FEE_RATE);
@@ -66,6 +66,8 @@ impl Node {
 
         // creating genesis block 
         let genesis_block = Block::create_genesis_block();
+
+        // add genesis block to persistent store
 
         // creating chain manager
         let chain_manager = ChainManager::new(&genesis_block);
@@ -101,7 +103,7 @@ impl Node {
 
         Ok(Self{
             chain: chain_manager,
-            tx_validator,
+            tx_executor,
             mempool,
             difficulty,
             miner_pub_key_hash,
@@ -112,7 +114,7 @@ impl Node {
 
     // validate transaction and add it to mempool
     pub fn submit_transaction(&mut self, tx: Transaction) -> Result<(), NodeError> {
-        self.tx_validator.validate(&tx)?; // validating transaction
+        self.tx_executor.validate(&tx)?; // validating transaction
         // adding transaction to mempool
         // upon adding it will return conflicting transaction 
         self.mempool.add_transaction(tx); 
@@ -122,16 +124,15 @@ impl Node {
     // single entry point for every block, mined by us or received from peer
     pub fn receive_block(&mut self, block: Block) -> Result<(), NodeError> {
         // validating block 
+        block_validator(&block, &self.chain, &self.difficulty)?;
         
         // validating all transaction 
+        for tx in block.body.0.iter() {
+            self.tx_executor.validate(tx)?;
+        }; // validation of all tx success full
 
-        // applying all transaction
-
-        // adding it persistent store
-
-        // adding block to ChainManager
-
-        todo!()
+        // connecting block to chain 
+        Node::connect_block(self, &block)
 
     }
 
@@ -172,12 +173,39 @@ impl Node {
 impl Node {
     // apply block transactions to utxo set, save undo data and move the tip
     fn connect_block(&mut self, block: &Block) -> Result<(), NodeError> {
-        todo!()
+        // applying all transaction
+        let undo_data = Node::apply_all_transaction(self, block);
+
+        // storing undo data to persistent store 
+
+        // adding it persistent store
+
+        // adding block to ChainManager
+        self.chain.add(block);
+
+        Ok(())
     }
 
     // reverse the block, remove coins it created and restore coins it spent
     fn disconnect_block(&mut self, block: &Block) -> Result<(), NodeError> {
         todo!()
+    }
+
+    fn apply_all_transaction(&mut self, block: &Block) -> UndoData {
+        let mut  block_spent_utxo = Vec::new();
+
+        block.body.0.iter().for_each(|tx|{
+            // applying tx
+            let tx_spent_utxo = self.tx_executor.apply_transaction(tx);
+            block_spent_utxo.extend(tx_spent_utxo);
+
+        });
+
+        UndoData {
+            block_id: block.header.hash(),
+            spent_utxo : block_spent_utxo,
+        }
+
     }
 
     // disconnect old branch until common ancestor, then connect branch of new_tip
